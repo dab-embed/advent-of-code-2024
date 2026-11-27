@@ -8,23 +8,43 @@ fn valid_slope(slope: i32, dir: bool) -> bool
     slope != 0 && slope.abs() <= 3 && dir == sign
 }
 
+fn valid_report(report: &Vec<i32>) -> bool
+{
+    let mut valid = true;
+    let slopes: Vec<i32> = report.windows(2)
+            .map(|w| w[1] - w[0])
+            .collect();
+
+    let dir = slopes[0] > 0;
+    for slope in slopes.iter()
+    {
+        valid &= valid_slope(*slope, dir);
+    }
+    valid
+}
+
+fn attempt_report_fix(report: &Vec<i32>) -> bool
+{
+    for (i, _level) in report.iter().enumerate()
+    {
+        let mut report_copy = report.clone();
+        report_copy.remove(i);
+
+        if valid_report(&report_copy)
+        {
+            return true
+        }
+    }
+
+    return false
+}
+
 fn safe_reports_p1(reports: &Vec<Vec<i32>>) -> i32
 {
     let mut safe = 0;
     for report in reports.iter() 
     {
-        let mut valid = true;
-        let slopes: Vec<i32> = report.windows(2)
-                .map(|w| w[1] - w[0])
-                .collect();
-
-        let dir = slopes[0] > 0;
-        for slope in slopes.iter()
-        {
-            valid &= valid_slope(*slope, dir);
-        }
-
-        safe += if valid {1} else {0};
+        safe += if valid_report(report) {1} else {0};
     }
 
     safe
@@ -35,47 +55,16 @@ fn safe_reports_p2(reports: &Vec<Vec<i32>>) -> i32
     let mut safe = 0;
     for report in reports.iter() 
     {
-        let mut valid = true;
-        let mut filter_applied = false;
-        let mut slopes: Vec<i32> = report.windows(2)
-                .map(|w| w[1] - w[0])
-                .collect();
-        let mut processed = 0;
-
-        let total: i32 = slopes.iter().copied().sum();
-        let dir = total > 0;
-
-        while slopes.len() > 0
+        if valid_report(report)
         {
-            processed += 1;
-
-            let mut slope = slopes.remove(0);
-            if !valid_slope(slope, dir)
-            {
-                println!("slope={slope},dir={dir},total={total}");
-                if !filter_applied
-                {
-                    filter_applied = true;
-                    processed -= 1;
-                    if slopes.len() > 0 && processed != 0
-                    {
-                        slope += slopes.remove(0);
-                        valid &= valid_slope(slope, dir);
-                    }
-                }
-                else { valid = false; }
-            }
+            safe += 1;
         }
-
-        safe += if valid {1} else {0};
-        let slopes: Vec<i32> = report.windows(2)
-                .map(|w| w[1] - w[0])
-                .collect();
-        let max_abs = slopes.iter().map(|x| x.abs());
-        if !valid && max_abs.max().unwrap() <= 3 {
-            println!("invalid, slopes={slopes:?}, report={report:?}");
+        else
+        {
+            safe += if attempt_report_fix(report) {1} else {0};
         }
     }
+
     safe
 }
 
