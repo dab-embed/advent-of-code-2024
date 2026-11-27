@@ -2,6 +2,83 @@ use std::env;
 use std::fs::File;
 use std::io::{BufRead, BufReader};
 
+fn valid_slope(slope: i32, dir: bool) -> bool
+{
+    let sign= slope > 0;
+    slope != 0 && slope.abs() <= 3 && dir == sign
+}
+
+fn safe_reports_p1(reports: &Vec<Vec<i32>>) -> i32
+{
+    let mut safe = 0;
+    for report in reports.iter() 
+    {
+        let mut valid = true;
+        let slopes: Vec<i32> = report.windows(2)
+                .map(|w| w[1] - w[0])
+                .collect();
+
+        let dir = slopes[0] > 0;
+        for slope in slopes.iter()
+        {
+            valid &= valid_slope(*slope, dir);
+        }
+
+        safe += if valid {1} else {0};
+    }
+
+    safe
+}
+
+fn safe_reports_p2(reports: &Vec<Vec<i32>>) -> i32
+{
+    let mut safe = 0;
+    for report in reports.iter() 
+    {
+        let mut valid = true;
+        let mut filter_applied = false;
+        let mut slopes: Vec<i32> = report.windows(2)
+                .map(|w| w[1] - w[0])
+                .collect();
+        let mut processed = 0;
+
+        let total: i32 = slopes.iter().copied().sum();
+        let dir = total > 0;
+
+        while slopes.len() > 0
+        {
+            processed += 1;
+
+            let mut slope = slopes.remove(0);
+            if !valid_slope(slope, dir)
+            {
+                println!("slope={slope},dir={dir},total={total}");
+                if !filter_applied
+                {
+                    filter_applied = true;
+                    processed -= 1;
+                    if slopes.len() > 0 && processed != 0
+                    {
+                        slope += slopes.remove(0);
+                        valid &= valid_slope(slope, dir);
+                    }
+                }
+                else { valid = false; }
+            }
+        }
+
+        safe += if valid {1} else {0};
+        let slopes: Vec<i32> = report.windows(2)
+                .map(|w| w[1] - w[0])
+                .collect();
+        let max_abs = slopes.iter().map(|x| x.abs());
+        if !valid && max_abs.max().unwrap() <= 3 {
+            println!("invalid, slopes={slopes:?}, report={report:?}");
+        }
+    }
+    safe
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
     let file_path = &args[1];
@@ -28,21 +105,9 @@ fn main() {
         reports.push(report);
     }
 
-    let mut safe = 0;
-    for report in reports.iter()
-    {
-        let inc = report.windows(2)
-                .map(|w| w[1] > w[0])
-                .all(|x| x);
-        let dec = report.windows(2)
-                .map(|w| w[1] < w[0])
-                .all(|x| x);
-        let bounded = report.windows(2)
-                .map(|w| (w[1] - w[0]).abs() <= 3)
-                .all(|x| x);
+    let safe_p1 = safe_reports_p1(&reports);
+    println!("safe reports (part 1) = {safe_p1}");
 
-        safe += if (inc | dec) & bounded {1} else {0};
-    }
-
-    println!("safe reports = {safe}");
+    let safe_p2 = safe_reports_p2(&reports);
+    println!("safe reports (part 2) = {safe_p2}");
 }
